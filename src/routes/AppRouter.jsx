@@ -12,7 +12,6 @@ import AdminTiles      from '../pages/admin/AdminTiles';
 import AdminLocations  from '../pages/admin/AdminLocations';
 import AdminAnalytics  from '../pages/admin/AdminAnalytics';
 import AdminReports    from '../pages/admin/AdminReports';
-import AdminClients    from '../pages/admin/AdminClients';
 import AdminSettings   from '../pages/admin/AdminSettings';
 
 import BusinessDashboard  from '../pages/business/BusinessDashboard';
@@ -42,7 +41,6 @@ const AppRouter = () => (
       <Route path="locations" element={<AdminLocations />} />
       <Route path="analytics" element={<AdminAnalytics />} />
       <Route path="reports"   element={<AdminReports />} />
-      <Route path="clients"   element={<AdminClients />} />
       <Route path="settings"  element={<AdminSettings />} />
     </Route>
 

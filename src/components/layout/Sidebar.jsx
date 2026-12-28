@@ -1,7 +1,7 @@
 import { NavLink, useNavigate } from 'react-router-dom';
 import {
   LayoutDashboard, Cpu, MapPin, BarChart2, FileText,
-  Users, Settings, LogOut, Zap, ChevronLeft, Menu, CreditCard,
+  Settings, LogOut, Zap, ChevronLeft, Menu, CreditCard,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useSidebar } from '../../context/SidebarContext';
@@ -14,7 +14,6 @@ const adminNav = [
   { label: 'Locations',     icon: MapPin,           to: '/admin/locations' },
   { label: 'Analytics',     icon: BarChart2,        to: '/admin/analytics' },
   { label: 'Reports',       icon: FileText,         to: '/admin/reports' },
-  { label: 'Clients',       icon: Users,            to: '/admin/clients' },
   { label: 'Settings',      icon: Settings,         to: '/admin/settings' },
 ];
 
