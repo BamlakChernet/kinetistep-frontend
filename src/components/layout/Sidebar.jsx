@@ -21,7 +21,6 @@ const businessNav = [
   { label: 'Dashboard',     icon: LayoutDashboard,  to: '/business' },
   { label: 'My Tiles',      icon: Cpu,              to: '/business/tiles' },
   { label: 'Locations',     icon: MapPin,           to: '/business/locations' },
-  { label: 'Analytics',     icon: BarChart2,        to: '/business/analytics' },
   { label: 'Reports',       icon: FileText,         to: '/business/reports' },
   { label: 'Payments',      icon: CreditCard,       to: '/business/payments' },
 ];

@@ -17,7 +17,6 @@ import AdminSettings   from '../pages/admin/AdminSettings';
 import BusinessDashboard  from '../pages/business/BusinessDashboard';
 import BusinessTiles      from '../pages/business/BusinessTiles';
 import BusinessLocations  from '../pages/business/BusinessLocations';
-import BusinessAnalytics  from '../pages/business/BusinessAnalytics';
 import BusinessReports    from '../pages/business/BusinessReports';
 import BusinessPayments   from '../pages/business/BusinessPayments';
 
@@ -55,7 +54,6 @@ const AppRouter = () => (
       <Route index            element={<BusinessDashboard />} />
       <Route path="tiles"     element={<BusinessTiles />} />
       <Route path="locations" element={<BusinessLocations />} />
-      <Route path="analytics" element={<BusinessAnalytics />} />
       <Route path="reports"   element={<BusinessReports />} />
       <Route path="payments"  element={<BusinessPayments />} />
     </Route>
