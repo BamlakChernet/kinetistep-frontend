@@ -77,17 +77,6 @@
 
 .toggle.on::after { transform: translateX(18px); }
 
-.system-info-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  font-size: 12px;
-  padding: 4px 0;
-}
-
-.system-info-row span { color: var(--text-muted); }
-.system-info-row code { color: var(--color-primary); font-size: 11px; }
-
 .settings-hint { font-size: 12px; color: var(--text-secondary); line-height: 1.6; }
 
 @media (max-width: 768px) {

@@ -1,11 +1,10 @@
 import { useState } from 'react';
-import { Save, User, Bell, Shield, Database } from 'lucide-react';
+import { Save, User, Bell } from 'lucide-react';
 import Header from '../../components/layout/Header';
 import Button from '../../components/common/Button';
 import Input from '../../components/common/Input';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../components/common/Toast';
-import { API_BASE_URL, USE_MOCK } from '../../api/config';
 import './AdminSettings.css';
 
 const NOTIF_STORAGE_KEY = 'ks_admin_demo_notifications';
@@ -44,8 +43,6 @@ const AdminSettings = () => {
   const [profileError, setProfileError] = useState('');
   const [notifications, setNotifications] = useState(readStoredNotifications);
 
-  const realBusinessAuth = import.meta.env.VITE_USE_MOCK_AUTH === 'false' || !USE_MOCK;
-
   const handleSaveProfile = () => {
     const trimmedName = profile.name.trim();
     if (!trimmedName) {
@@ -73,7 +70,7 @@ const AdminSettings = () => {
 
   return (
     <div className="admin-settings">
-      <Header title="Settings" subtitle="Account info, local demo preferences, and runtime configuration" />
+      <Header title="Settings" subtitle="Account info and local demo preferences" />
 
       <div className="page-content page-enter">
         <div className="settings-layout">
@@ -114,23 +111,6 @@ const AdminSettings = () => {
                 />
               </div>
             ))}
-          </SettingsSection>
-
-          <SettingsSection title="System" icon={Database}>
-            <div className="system-info-row"><span>Backend URL</span><code>{API_BASE_URL}</code></div>
-            <div className="system-info-row"><span>Data Mode</span><code>{USE_MOCK ? 'Mock data' : 'Live backend'}</code></div>
-            <div className="system-info-row">
-              <span>Auth Mode</span>
-              <code>{realBusinessAuth ? 'Real Business auth · Admin demo' : 'Demo mock auth'}</code>
-            </div>
-            <div className="system-info-row"><span>Frontend Version</span><code>0.1.0</code></div>
-          </SettingsSection>
-
-          <SettingsSection title="Security" icon={Shield}>
-            <p className="settings-hint">
-              Admin access currently uses a frontend-only demo session without a password. Real backend authentication (bcrypt + JWT) is implemented for Business Client accounts only.
-            </p>
-            <Button variant="ghost" size="sm" disabled>Password change unavailable (demo account)</Button>
           </SettingsSection>
         </div>
       </div>
