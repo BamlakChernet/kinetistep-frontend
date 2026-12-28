@@ -77,7 +77,7 @@ const Sidebar = () => {
           {!collapsed && (
             <div className="user-info">
               <span className="user-name">{user?.name}</span>
-              <span className="user-role">{user?.role === 'admin' ? 'Administrator' : user?.company || 'Business Client'}</span>
+              <span className="user-role">{user?.role === 'admin' ? 'Administrator' : user?.company || 'Business Account'}</span>
             </div>
           )}
         </div>
