@@ -1,44 +1,119 @@
-﻿import { useState } from 'react';
-import { Footprints, CalendarDays, TrendingUp, Clock, Sun, BarChart3 } from 'lucide-react';
+﻿import { Link } from 'react-router-dom';
+import {
+  Footprints,
+  Zap,
+  CalendarDays,
+  Radio,
+  FileText,
+  ArrowRight,
+  Clock,
+} from 'lucide-react';
 import Header from '../../components/layout/Header';
 import StatCard from '../../components/common/StatCard';
 import LoadingSpinner from '../../components/common/LoadingSpinner';
 import ErrorState from '../../components/common/ErrorState';
 import EmptyState from '../../components/common/EmptyState';
-import HeadlineBanner from '../../components/dashboard/HeadlineBanner';
-import HourlyProfileChart from '../../components/analytics/HourlyProfileChart';
-import DailyTrendChart from '../../components/analytics/DailyTrendChart';
-import PeriodSplit from '../../components/analytics/PeriodSplit';
+import StatusPill from '../../components/dashboard/StatusPill';
 import useApi from '../../hooks/useApi';
-import { getFootfallReport, DEFAULT_DEVICE_ID } from '../../services/dashboardService';
+import { getFootfallReport, getTiles, DEFAULT_DEVICE_ID } from '../../services/dashboardService';
 import { ICON } from '../../utils/statColors';
-import { formatInt } from '../../utils/formatters';
+import {
+  formatInt,
+  formatEnergyMwh,
+  formatIsoUtcTime,
+} from '../../utils/formatters';
 import './BusinessDashboard.css';
 
-const RANGE_OPTIONS = [
-  { value: 1,  label: 'Last 1 day' },
-  { value: 7,  label: 'Last 7 days' },
-  { value: 14, label: 'Last 14 days' },
-  { value: 30, label: 'Last 30 days' },
-  { value: 90, label: 'Last 90 days' },
-];
+const OVERVIEW_DAYS = 7;
+
+const tileStatusLabel = (status) => {
+  if (status === 'online') return 'Live';
+  if (status === 'stale') return 'Stale';
+  if (status === 'offline') return 'Offline';
+  return 'Unknown';
+};
+
+const tileStatusSubtitle = (tile) => {
+  if (!tile) return 'No readings received';
+  const secs = Math.max(0, Math.round(Number(tile.age_s || 0)));
+  if (tile.status === 'online') {
+    return tile.last_seen_at ? `Last seen ${formatIsoUtcTime(tile.last_seen_at)}` : 'Reporting normally';
+  }
+  if (tile.status === 'stale') return `Last seen ${formatInt(secs)} s ago`;
+  if (tile.status === 'offline') return `Last seen ${Math.round(secs / 60)} min ago`;
+  return tile.last_seen_at ? `Last seen ${formatIsoUtcTime(tile.last_seen_at)}` : 'Status unavailable';
+};
+
+const tileStatusIconColor = (status) => {
+  if (status === 'online') return ICON.success();
+  if (status === 'stale') return ICON.warning();
+  if (status === 'offline') return ICON.danger();
+  return ICON.info();
+};
 
 const BusinessDashboard = () => {
-  const [days, setDays] = useState(7);
+  const tiles = useApi(getTiles, []);
+  const tile = (tiles.data?.tiles ?? []).find((t) => t.device_id === DEFAULT_DEVICE_ID) ?? null;
 
-  const report = useApi(() => getFootfallReport(DEFAULT_DEVICE_ID, days), [days]);
+  const report = useApi(
+    () => (tile ? getFootfallReport(DEFAULT_DEVICE_ID, OVERVIEW_DAYS) : Promise.resolve(null)),
+    [tile?.device_id]
+  );
 
-  if (report.loading) return <LoadingSpinner fullPage text="Loading footfall analytics…" />;
+  const handleRefresh = () => {
+    tiles.refetch();
+    if (tile) report.refetch();
+  };
 
-  if (report.empty) {
+  const initialLoading = tiles.loading || (Boolean(tile) && (report.loading || (!report.data && !report.error)));
+  if (initialLoading) return <LoadingSpinner fullPage text="Loading dashboard overview…" />;
+
+  if (tiles.error && !tiles.empty) {
     return (
       <div className="business-dashboard">
-        <Header title="Business Dashboard" subtitle={`Tile ${DEFAULT_DEVICE_ID} · pedestrian analytics`} />
+        <Header
+          title="Business Dashboard"
+          subtitle={`Tile ${DEFAULT_DEVICE_ID} · overview`}
+          onRefresh={handleRefresh}
+        />
+        <div className="page-content page-enter">
+          <ErrorState error={tiles.error} onRetry={tiles.refetch} />
+        </div>
+      </div>
+    );
+  }
+
+  if (!tile || report.empty) {
+    return (
+      <div className="business-dashboard">
+        <Header
+          title="Business Dashboard"
+          subtitle={`Tile ${DEFAULT_DEVICE_ID} · overview`}
+          onRefresh={handleRefresh}
+        />
         <div className="page-content page-enter">
           <EmptyState
             title="Waiting for data from the tile"
-            hint="The backend has no readings for this tile yet. Analytics will appear as soon as the tile uploads."
+            hint="The backend has no readings for this tile yet. Your overview will appear automatically once the tile uploads readings."
           />
+
+          <div className="dash-card biz-reports-cta">
+            <div className="biz-reports-cta-body">
+              <span className="biz-reports-cta-icon">
+                <FileText size={20} />
+              </span>
+              <div>
+                <h3 className="biz-reports-cta-title">Detailed historical reports</h3>
+                <p className="biz-reports-cta-text">
+                  Visit the Reports page to browse available 7-day and 30-day packages for peak
+                  hours, day-part splits, trends, hourly tables, and CSV downloads.
+                </p>
+              </div>
+            </div>
+            <Link to="/business/reports" className="biz-reports-cta-link">
+              Open Reports <ArrowRight size={15} />
+            </Link>
+          </div>
         </div>
       </div>
     );
@@ -47,7 +122,12 @@ const BusinessDashboard = () => {
   if (report.error) {
     return (
       <div className="business-dashboard">
-        <Header title="Business Dashboard" subtitle={`Tile ${DEFAULT_DEVICE_ID} · pedestrian analytics`} />
+        <Header
+          title="Business Dashboard"
+          subtitle={`Tile ${DEFAULT_DEVICE_ID} · overview`}
+          actions={<StatusPill status={tile.status} ageS={tile.age_s} />}
+          onRefresh={handleRefresh}
+        />
         <div className="page-content page-enter">
           <ErrorState error={report.error} onRetry={report.refetch} />
         </div>
@@ -61,83 +141,64 @@ const BusinessDashboard = () => {
     <div className="business-dashboard">
       <Header
         title="Business Dashboard"
-        subtitle={`Tile ${DEFAULT_DEVICE_ID} · pedestrian activity analytics`}
-        onRefresh={report.refetch}
-        actions={
-          <select className="biz-range-select" value={days} onChange={(e) => setDays(Number(e.target.value))}>
-            {RANGE_OPTIONS.map((o) => (
-              <option key={o.value} value={o.value}>{o.label}</option>
-            ))}
-          </select>
-        }
+        subtitle={`Tile ${DEFAULT_DEVICE_ID} · last ${OVERVIEW_DAYS} days overview`}
+        actions={<StatusPill status={tile.status} ageS={tile.age_s} />}
+        onRefresh={handleRefresh}
       />
 
       <div className="page-content page-enter">
-
-        <HeadlineBanner headline={R.summary} />
-
-        <div className="biz-stats-grid">
-          <StatCard title="Total footfalls" value={formatInt(R.total_steps)} subtitle={`Across the selected ${R.days}-day period`} icon={Footprints} iconColor={ICON.primary()} />
-          <StatCard title="Daily average" value={formatInt(R.daily_average_steps)} subtitle="Steps per day with recorded data" icon={CalendarDays} iconColor={ICON.info()} />
-          <StatCard title="Days with data" value={formatInt(R.days_with_data)} subtitle={`of ${R.days} requested`} icon={BarChart3} iconColor={ICON.accent()} />
+        <div className="biz-stats-grid biz-overview-grid">
+          <StatCard
+            title="Total footfalls"
+            value={formatInt(R.total_steps)}
+            subtitle={`Last ${OVERVIEW_DAYS} days · ${R.days_with_data} of ${R.days} day(s) with data`}
+            icon={Footprints}
+            iconColor={ICON.primary()}
+          />
+          <StatCard
+            title="Energy harvested"
+            value={formatEnergyMwh(R.total_energy_mwh)}
+            subtitle={`Last ${OVERVIEW_DAYS} days · ${R.timezone}`}
+            icon={Zap}
+            iconColor={ICON.accent()}
+          />
+          <StatCard
+            title="Average daily footfalls"
+            value={formatInt(R.daily_average_steps)}
+            subtitle={`Last ${OVERVIEW_DAYS} days · per day with data`}
+            icon={CalendarDays}
+            iconColor={ICON.info()}
+          />
+          <StatCard
+            title="Tile status"
+            value={tileStatusLabel(tile.status)}
+            subtitle={tileStatusSubtitle(tile)}
+            icon={Radio}
+            iconColor={tileStatusIconColor(tile.status)}
+          />
         </div>
 
-        <div className="dash-row-two">
-          <div className="dash-card">
-            <h3 className="dash-card-title">Busiest hour</h3>
-            <div className="peak-block">
-              <Clock size={30} className="peak-icon" />
-              <div>
-                <p className="peak-value">{R.peak_hour?.label ?? '–'}</p>
-                <p className="peak-sub">{formatInt(R.peak_hour?.steps)} steps recorded</p>
-              </div>
+        <div className="dash-card biz-reports-cta">
+          <div className="biz-reports-cta-body">
+            <span className="biz-reports-cta-icon">
+              <FileText size={20} />
+            </span>
+            <div>
+              <h3 className="biz-reports-cta-title">Need detailed historical analysis?</h3>
+              <p className="biz-reports-cta-text">
+                Go to the Reports page for busiest hour and day analysis, hourly activity charts,
+                day-part breakdowns, daily footfall trends, hourly tables, and CSV exports.
+              </p>
             </div>
           </div>
-          <div className="dash-card">
-            <h3 className="dash-card-title">Busiest day</h3>
-            <div className="peak-block">
-              <Sun size={30} className="peak-icon" />
-              <div>
-                <p className="peak-value">{R.busiest_day?.date ?? '–'}</p>
-                <p className="peak-sub">{formatInt(R.busiest_day?.steps)} steps recorded</p>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div className="dash-card">
-          <div className="dash-card-header">
-            <h3 className="dash-card-title">Pedestrian activity by hour</h3>
-            <span className="chart-unit-tag">24-hour profile</span>
-          </div>
-          <HourlyProfileChart profile={R.hourly_profile} />
-          <p className="dash-chart-note">
-            Steps aggregated per local hour ({R.timezone}). Hover any hour for its range and total.
-          </p>
-        </div>
-
-        <div className="dash-card">
-          <div className="dash-card-header">
-            <h3 className="dash-card-title">Activity by day part</h3>
-          </div>
-          <PeriodSplit periods={R.periods} />
-        </div>
-
-        <div className="dash-card">
-          <div className="dash-card-header">
-            <h3 className="dash-card-title">Daily footfall trend</h3>
-            <span className="chart-unit-tag">{R.days}-day period</span>
-          </div>
-          {R.daily?.length ? (
-            <DailyTrendChart daily={R.daily} />
-          ) : (
-            <EmptyState title="No daily totals yet" hint="Bars appear once readings span more than one day." />
-          )}
+          <Link to="/business/reports" className="biz-reports-cta-link">
+            Open Reports <ArrowRight size={15} />
+          </Link>
         </div>
 
         <p className="biz-foot-note">
-          <TrendingUp size={12} /> Footfall analytics are calculated by the backend for tile {DEFAULT_DEVICE_ID}.
-          Simulated report purchasing and payment history are available in Reports and Payments.
+          <Clock size={12} /> Overview figures cover the last {OVERVIEW_DAYS} days calculated by the
+          backend for tile {DEFAULT_DEVICE_ID}.
         </p>
       </div>
     </div>
@@ -145,4 +206,3 @@ const BusinessDashboard = () => {
 };
 
 export default BusinessDashboard;
-
